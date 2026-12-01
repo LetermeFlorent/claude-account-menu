@@ -75,6 +75,11 @@ Assert-True (Test-FakeFile ".claude/notes/n1.md") "garde-fou : rien supprime"
 $r = Invoke-DriveSync -Force
 Assert-Equal 25 $r.Deleted "--force passe outre le garde-fou"
 
+$gitPlan = @(foreach ($i in 1..30) { @{ Kind = "delete-remote"; Path = ".claude/depot/.git/objects/o" + $i } })
+Assert-DeleteLimit $gitPlan 0 $false
+Assert-Equal 0 (Get-CountedDeletes $gitPlan $null) "garde-fou : objets git hors compte"
+Assert-Equal 1 (Get-CountedDeletes @(@{ Kind = "delete-local"; Path = ".claude/notes.git/a" }) $null) "garde-fou : nom finissant par .git compte"
+
 foreach ($i in 1..5) { Set-PcFile (".claude/lot/f" + $i + ".md") ("f" + $i) }
 $ctl = [hashtable]::Synchronized(@{ Stop = $false; Progress = "" })
 $script:StopCtl = $ctl

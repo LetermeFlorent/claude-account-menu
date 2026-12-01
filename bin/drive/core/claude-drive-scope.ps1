@@ -2,6 +2,7 @@ if (-not (Test-Path Function:\Import-ClmModule)) { . (Join-Path $PSScriptRoot ".
 . Import-ClmModule claude-text
 $script:DriveDeleteLimit = 20
 $script:DeleteKinds = @("delete-local", "delete-remote")
+$script:GitInternalPath = [regex]'(^|/)\.git/'
 
 function Select-RemoteFiles {
   param($Listing, $Patterns, $Roots)
@@ -34,7 +35,7 @@ function Get-CountedDeletes {
   param($Plan, $Exempt)
   $n = 0
   foreach ($a in @($Plan)) {
-    if ($script:DeleteKinds -notcontains $a.Kind) { continue }
+    if ($script:DeleteKinds -notcontains $a.Kind -or $script:GitInternalPath.IsMatch($a.Path)) { continue }
     $skill = Get-SkillOfPath $a.Path
     if (-not ($skill -and $null -ne $Exempt -and $Exempt.ContainsKey($skill))) { $n++ }
   }
