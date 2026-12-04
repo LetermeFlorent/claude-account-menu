@@ -25,4 +25,8 @@ if ($null -ne $dirSaved) { [IO.File]::WriteAllBytes($script:RegistryPath, $dirSa
 
 $barRegex = Get-ExcludeRegex @(Get-SaveExcludes $dirBad 3>$null)
 foreach ($p in @(".claude/bin/statusline", ".claude/bin/statusline.exe")) { Assert-True ($barRegex.IsMatch($p)) ("programme propre au PC exclu : " + $p) }
-Assert-True (-not $barRegex.IsMatch(".claude/bin/statusline.ps1")) "script de barre toujours synchronise"
+Assert-True (-not $barRegex.IsMatch(".claude/bin/statusline.ps1")) "script de barre garde dans les sauvegardes"
+
+$localRegex = Get-ExcludeRegex @(Get-SyncPatterns $dirBad 3>$null)
+foreach ($p in @(".claude/outils/browser-bidi/profils/a/Cookies", ".claude/settings.json.bak-mcp", ".claude/debug/a.txt", ".claude/mcp-needs-auth-cache.json", ".claude/state/mcp-discover-verdicts.json", ".claude/plugins/installed_plugins.json", ".claude/plugins/known_marketplaces.json", ".claude/outils/theme-pc", ".claude/outils/swift-hote-run", ".claude/bin/statusline.ps1", ".claude/bin/usage-band/hooks/a.ts", ".claude/statusline.json")) { Assert-True ($localRegex.IsMatch($p)) ("fichier propre au PC non synchronise : " + $p) }
+foreach ($p in @(".claude/settings.json", ".claude/outils/asg", ".claude/skills/debug-x/SKILL.md", ".claude/plugins/store/a.json")) { Assert-True (-not $localRegex.IsMatch($p)) ("fichier toujours synchronise : " + $p) }

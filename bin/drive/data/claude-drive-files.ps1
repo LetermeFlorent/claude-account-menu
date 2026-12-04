@@ -1,7 +1,7 @@
 . Import-ClmModule claude-accounts, claude-menu-save, claude-json, claude-machine-settings, claude-drive-patterns
-$script:SyncLocalOnly = @("*/chrome-bidi/profils", "*/claude-skills/.ia", "node_modules", "file-history") + @(foreach ($p in $script:SkipConversations) { "*/" + $p })
-$script:SyncExtraExcludes = @("*.bak-sync", "*.conflit-*", ".credentials.json", "*.tmp") + $script:SyncLocalOnly
-$script:SyncAccountLocal = @("sessions", "daemon", "jobs", "backups", "ponytail-modes", "history.jsonl", ".last-cleanup", ".last-update-result.json", ".ponytail-active", "daemon.status.json", "daemon.log", "stats-cache.json")
+$script:SyncLocalOnly = @("*/chrome-bidi/profils", "*/browser-bidi/profils", "*/claude-skills/.ia", "node_modules", "file-history") + @(foreach ($p in $script:SkipConversations) { "*/" + $p })
+$script:SyncExtraExcludes = @("*.bak-sync", "*.bak-*", "*.conflit-*", ".credentials.json", "*.tmp", ".claude/bin", ".claude/statusline.json") + $script:SyncLocalOnly + @(foreach ($t in @("hidden-desktop.ps1", "cles-win.ps1", "theme-pc", "swift-hote", "swift-hote-run")) { ".claude/outils/" + $t })
+$script:SyncAccountLocal = @("sessions", "daemon", "jobs", "backups", "ponytail-modes", "history.jsonl", ".last-cleanup", ".last-update-result.json", ".ponytail-active", "daemon.status.json", "daemon.log", "stats-cache.json", "debug", "mcp-needs-auth-cache.json", "state/mcp-discover-verdicts.json", "plugins/installed_plugins.json", "plugins/known_marketplaces.json")
 $script:RegistryName = ".claude-accounts.json"
 
 function Get-SyncRootPath {
