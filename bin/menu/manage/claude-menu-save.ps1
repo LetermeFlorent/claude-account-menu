@@ -1,6 +1,6 @@
 . Import-ClmModule claude-menu-archive, claude-self-version, claude-machine-settings, claude-registry,
   claude-backup-trust, claude-backup-restore, claude-text
-$script:SaveExcludes = @("cache", "paste-cache", "session-env", "shell-snapshots", "ide", "*.lock", ".local/bin/*.exe") + $script:SkipConversations
+$script:SaveExcludes = @("cache", "paste-cache", "session-env", "shell-snapshots", "ide", "*.lock", ".local/bin/*.exe", ".claude/bin/statusline", ".claude/bin/statusline.exe") + $script:SkipConversations
 $script:ArchiveRegistryName = ".claude-accounts.json"
 $script:ArchiveNameTries = 1000
 

@@ -22,3 +22,7 @@ foreach ($k in @("upload", "delete-local", "download", "keep-remote")) {
 }
 
 if ($null -ne $dirSaved) { [IO.File]::WriteAllBytes($script:RegistryPath, $dirSaved) } else { Remove-Item -LiteralPath $script:RegistryPath -Force }
+
+$barRegex = Get-ExcludeRegex @(Get-SaveExcludes $dirBad 3>$null)
+foreach ($p in @(".claude/bin/statusline", ".claude/bin/statusline.exe")) { Assert-True ($barRegex.IsMatch($p)) ("programme propre au PC exclu : " + $p) }
+Assert-True (-not $barRegex.IsMatch(".claude/bin/statusline.ps1")) "script de barre toujours synchronise"
