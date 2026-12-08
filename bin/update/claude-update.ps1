@@ -9,7 +9,9 @@ function Write-UpdateProgress {
   $tail = ""
   if ($Detail) { $tail = "  " + (Limit-Text $Detail ([math]::Max(4, $room))) }
   $pad = [math]::Max(0, $script:ViewWidth - 1 - $head.Length - $Bar.Length - $mid.Length - $tail.Length)
-  $line = (Fg $script:Ink.Text) + $head + (Fg $script:Levels["7d"][0]) + $Bar + (Fg $script:Ink.Text) + $mid + (Fg $script:Ink.Dim) + $tail
+  $full = Fg $script:Levels["7d"][0]
+  $bar = $full + $Bar.Replace($script:BarEmpty, (Fg $script:Ink.Cell) + $script:BarEmpty + $full)
+  $line = (Fg $script:Ink.Text) + $head + $bar + (Fg $script:Ink.Text) + $mid + (Fg $script:Ink.Dim) + $tail
   Write-Host ("`r" + $line + (" " * $pad) + $script:Esc + "[0m") -NoNewline
 }
 

@@ -27,7 +27,7 @@ function Get-ProgressRow {
   $r.Add(@(("  " + $p.Label + "  "), $script:Ink.Text, $false))
   $v = -1.0
   if ($p.Pct -ge 0) { $v = Get-TweenValue $p.Bar $Now }
-  Add-ProgressSegs $r $v ([math]::Max(10, [math]::Min(30, $W - 44))) $Now
+  Add-ProgressSegs $r $v ([math]::Min($script:BarCells, [math]::Max(10, $W - 44))) $Now
   if ($p.Pct -ge 0) { $r.Add(@(("  " + [int][math]::Round($v) + " %"), $script:Ink.Text, $false)) }
   $tail = $p.Detail
   if ($script:UiQuit) { $tail = Get-ClmText "ui.progress.stopping" }

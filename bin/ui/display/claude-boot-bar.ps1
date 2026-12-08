@@ -1,6 +1,6 @@
-. Import-ClmModule claude-display, claude-ui-palette, claude-ui-color-depth, claude-ui-console-theme, claude-ui-motion, claude-ui-width, claude-text
+. Import-ClmModule claude-display, claude-ui-palette, claude-ui-color-depth, claude-ui-bars, claude-ui-console-theme, claude-ui-motion, claude-ui-width, claude-text
 $script:BootBarFlags = @("--no-update", "--updated", "--web")
-$script:BootBarCells = 20
+$script:BootBarCells = $script:BarCells
 $script:BootBarWidth = 45
 $script:BootBarMaxMs = 20000
 
@@ -50,8 +50,7 @@ function New-BootBarLook {
   param([string]$Theme, [string]$Depth)
   $fill = $script:BarHues["7d"][0]
   $empty = $script:Palettes[$Theme].Cell
-  $look = @{ FillGlyph = [string][char]0x25A0; EmptyGlyph = [string][char]0x25A0 }
-  if ($Depth -eq "none") { $look.EmptyGlyph = [string][char]0x25A1 }
+  $look = @{ FillGlyph = $script:BarFull; EmptyGlyph = $script:BarEmpty }
   $e = [string][char]27
   $look.Fill = $e + "[0" + (Get-ColorSgr $fill $Depth) + "m"
   $look.Empty = $e + "[0" + (Get-ColorSgr $empty $Depth) + "m"

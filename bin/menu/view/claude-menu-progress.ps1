@@ -1,4 +1,4 @@
-. Import-ClmModule claude-tar-log
+. Import-ClmModule claude-tar-log, claude-ui-bars
 $script:SkipNames = @("cache", "paste-cache", "session-env", "shell-snapshots", "ide")
 $script:SkipConversations = @("projects/*.jsonl", "projects/*/subagents", "projects/*/tool-results")
 $script:HiddenSkillPath = [regex]'^[^/]+/skills/\.[^/]*$'
@@ -56,14 +56,14 @@ function Get-TarEntries {
 
 function Get-ProgressBar {
   param([int]$Pct)
-  $n = [math]::Max(0, [math]::Min(20, [math]::Floor($Pct / 5)))
-  return ([string][char]0x25A0) * $n + ([string][char]0x25A1) * (20 - $n)
+  $n = Get-BarCount $Pct $script:BarCells
+  return $script:BarFull * $n + $script:BarEmpty * ($script:BarCells - $n)
 }
 
 function Get-WaitBar {
   param([int]$Tick)
-  $at = [math]::Abs($Tick) % 20
-  return ([string][char]0x25A1) * $at + [string][char]0x25A0 + ([string][char]0x25A1) * (19 - $at)
+  $at = [math]::Abs($Tick) % $script:BarCells
+  return $script:BarEmpty * $at + $script:BarFull + $script:BarEmpty * ($script:BarCells - 1 - $at)
 }
 
 function Write-TarProgress {

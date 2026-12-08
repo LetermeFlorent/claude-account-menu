@@ -40,17 +40,17 @@ $su.Hidden = $false
 $L = Get-MenuLayout 120 40 3 4
 $v = Get-StartupViewRows $su $L
 Assert-Equal 4 $v.Rows.Count "barres puis rangee vide"
-Assert-Equal ("  clm          " + ($script:BarFull * 20) + "  a jour") $v.Texts[0] "clm a jour : barre pleine"
+Assert-Equal ("  clm          " + ($script:BarFull * $script:BarCells) + "  a jour") $v.Texts[0] "clm a jour : barre pleine"
 Assert-Equal $green ($v.Rows[0][1][1] -join " ") "barre pleine en vert, comme la barre 7d"
-Assert-Equal ("  Claude Code  " + ($script:BarFull * 9) + ($script:BarEmpty * 11) + "   45%  telechargement 2.1.300  45 / 100 Mo") $v.Texts[1] "Claude Code : barre, pourcentage et detail"
-Assert-Equal ("  Drive        " + ($script:BarEmpty * 20) + "  " + (Get-ClmText "menu.startup.after" @("clm"))) $v.Texts[2] "Drive en attente : barre vide"
+Assert-Equal ("  Claude Code  " + ($script:BarFull * 7) + ($script:BarEmpty * 9) + "   45%  telechargement 2.1.300  45 / 100 Mo") $v.Texts[1] "Claude Code : barre, pourcentage et detail"
+Assert-Equal ("  Drive        " + ($script:BarEmpty * $script:BarCells) + "  " + (Get-ClmText "menu.startup.after" @("clm"))) $v.Texts[2] "Drive en attente : barre vide"
 Assert-Equal (($script:Ink.Cell -join " ") + " " + ($script:Ink.Dim -join " ")) (($v.Rows[2][1][1] -join " ") + " " + ($v.Rows[2][2][1] -join " ")) "attente : cases vides et texte attenue"
 Assert-Equal "" $v.Texts[3] "rangee vide avant les comptes"
 
 $su.Steps[1].Pct = -1
 $su.Steps[1].Text = "recherche de mise a jour"
 $v = Get-StartupViewRows $su $L 600
-Assert-Equal ("  Claude Code  " + ($script:BarEmpty * 20) + "  recherche de mise a jour") $v.Texts[1] "sans pourcentage : barre qui scintille, pas de chiffre"
+Assert-Equal ("  Claude Code  " + ($script:BarEmpty * $script:BarCells) + "  recherche de mise a jour") $v.Texts[1] "sans pourcentage : barre qui scintille, pas de chiffre"
 Assert-True (Test-StartupAnimating $su 600) "barre qui scintille : animee"
 
 $su.Steps[1].State = "done"; $su.Steps[1].Kind = "updated"; $su.Steps[1].Text = "mis a jour, 2.1.292 -> 2.1.300"; $su.Steps[1].Pct = 100
@@ -82,7 +82,7 @@ $su = New-ViewStartup
 $narrow = Get-MenuLayout 60 40 3 4
 $v = Get-StartupViewRows $su $narrow
 Assert-Equal ($narrow.W - 2) $v.Texts[1].Length "fenetre etroite : detail raccourci a la largeur"
-Assert-True ($v.Texts[1].EndsWith("telecharg...")) "fenetre etroite : detail coupe"
+Assert-True ($v.Texts[1].EndsWith("telechargemen...")) "fenetre etroite : detail coupe"
 
 $hid = New-Startup @("clm", "claude", "drive")
 foreach ($i in 0..2) {

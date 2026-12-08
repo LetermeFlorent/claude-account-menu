@@ -13,7 +13,7 @@ function Invoke-BootBarFrames {
     if ($Text.Contains((Get-ClmText "menu.boot.starting"))) { $script:BootLeft-- }
     if ($script:BootLeft -le 0) { $script:BootCtl.Stop = $true }
   }
-  & ([scriptblock]::Create($script:BootBarScript)) ([PSCustomObject]@{ UI = $ui }) $Ctl $Loaded $Total (Get-ClmText "menu.boot.starting") 20 $Motion $script:BootLook
+  & ([scriptblock]::Create($script:BootBarScript)) ([PSCustomObject]@{ UI = $ui }) $Ctl $Loaded $Total (Get-ClmText "menu.boot.starting") $script:BootBarCells $Motion $script:BootLook
   return ,$script:BootOut.ToArray()
 }
 
@@ -22,7 +22,6 @@ function Get-BootPcts {
   return @(foreach ($f in $Frames) { if ($f -match '(\d+)%') { [int]$Matches[1] } })
 }
 
-$sq = [string][char]0x25A0
 $esc = [string][char]27
 $loaded = New-Object 'System.Collections.Generic.HashSet[string]'
 foreach ($n in 1..5) { [void]$loaded.Add("f" + $n) }
@@ -34,7 +33,7 @@ Assert-True ($draw.Count -eq 10) "barre de demarrage : une image par tour jusqu'
 Assert-Equal ($esc + "[?25l") $frames[0] "barre de demarrage : curseur cache d'abord"
 Assert-Equal ("`r" + $esc + "[0m" + $esc + "[2K" + $esc + "[?25h") $frames[$frames.Count - 1] "barre de demarrage : ligne effacee et curseur rendu a la fin"
 Assert-True $ctl.Done "barre de demarrage : fin signalee"
-Assert-True (@($draw | Where-Object { ($_.Length - $_.Replace($sq, "").Length) -ne 20 }).Count -eq 0) "barre de demarrage : vingt cases par image"
+Assert-True (@($draw | Where-Object { ($_.Length - $_.Replace($script:BarFull, "").Replace($script:BarEmpty, "").Length) -ne $script:BarCells }).Count -eq 0) "barre de demarrage : meme nombre de cases que les barres de comptes"
 $p = Get-BootPcts $draw
 Assert-True ($p[0] -gt 0 -and $p[$p.Count - 1] -le 50) "barre de demarrage : avance vers la part des fichiers charges"
 Assert-True (@(for ($i = 1; $i -lt $p.Count; $i++) { if ($p[$i] -lt $p[$i - 1]) { $i } }).Count -eq 0) "barre de demarrage : ne recule jamais"
