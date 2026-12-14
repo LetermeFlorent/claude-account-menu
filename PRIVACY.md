@@ -40,4 +40,4 @@ Turn off automatic sync on the web page (`clm`, key `w`) to stop automatic sync 
 
 ## Contact
 
-letermeflorent@gmail.com
+persodreykaoas@gmail.com
