@@ -35,7 +35,7 @@ Assert-Equal (Get-ClmText "ui.usage.tokenExpired") (Get-AccountUsage $dupA 600).
 [IO.File]::WriteAllText($dupCredFile, '{"claudeAiOauth":{"accessToken":"x"}}')
 $dupKept = @{}
 foreach ($n in @("Invoke-UsageApi", "Get-ApiPlanName")) { $dupKept[$n] = (Get-Item ("function:" + $n)).ScriptBlock }
-function Get-ApiPlanName { param($Acc, $Token) return "" }
+function Get-ApiPlanName { param($Token) return "" }
 function Invoke-UsageApi {
   param([string]$Token)
   $e = [Exception]::new("refus")

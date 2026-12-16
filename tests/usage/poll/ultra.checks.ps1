@@ -28,7 +28,7 @@ try {
   Assert-True $ulRow.No5 "ultra : sans fenetre 5h envoyee, la ligne 5h disparait"
   Assert-Equal "Ultra" $ulRow.Plan "ultra : le nom du forfait vient de Claude"
   Request-AccountUsage (New-UsageRow $ulAcc "u@exemple.fr") $ulAcc $null $null
-  Assert-Equal 1 $script:UlProfileCalls "ultra : le nom du forfait est lu une seule fois par connexion"
+  Assert-Equal 2 $script:UlProfileCalls "ultra : le nom du forfait est relu a chaque lecture"
 
   $ulCached = (Read-UsageCache)["ultra"]
   $ulCopy = New-UsageRow $ulAcc "u@exemple.fr"
@@ -44,7 +44,6 @@ try {
   Assert-True ((@(foreach ($s in $ulSegs) { $s[0] }) -join "").Contains((Get-ClmText "ui.pace.faible"))) "ultra : rythme 7d affiche dans la carte"
 
   $script:UlPlan = "Max"
-  $script:ApiPlanCache = @{}
   $ulIdle = New-UsageRow $ulAcc "u@exemple.fr"
   Request-AccountUsage $ulIdle $ulAcc $null $null
   Assert-True (-not $ulIdle.No5) "max : sans fenetre 5h envoyee, la ligne 5h reste pour un compte non Ultra"
@@ -56,8 +55,19 @@ try {
   $script:UlFive = [PSCustomObject]@{ utilization = 12; resets_at = $ulFuture }
   $ulMax = New-UsageRow $ulAcc "u@exemple.fr"
   Request-AccountUsage $ulMax $ulAcc $null $null
-  Assert-True (-not $ulMax.No5) "ultra : avec une fenetre 5h envoyee, la ligne 5h reste"
-  Assert-True ((Format-Row $ulMax) -match "\| 5h ") "ultra : la ligne texte garde le 5h quand il existe"
+  Assert-True $ulMax.No5 "ultra : meme avec une fenetre 5h envoyee, pas de ligne 5h"
+  Assert-Null $ulMax.Pct5 "ultra : une valeur 5h envoyee n'est pas gardee"
+  Assert-True (-not ((Format-Row $ulMax) -match "\| 5h ")) "ultra : la ligne texte n'a jamais de 5h"
+  $script:UlPlan = ""
+  $ulLost = New-UsageRow $ulAcc "u@exemple.fr"
+  $ulLost.Plan = "Max"
+  Request-AccountUsage $ulLost $ulAcc $null (Read-UsageCache)["ultra"]
+  Assert-Equal "Ultra" $ulLost.Plan "forfait illisible : le dernier connu reste, pas celui de l'ancienne connexion"
+  $script:UlPlan = "Max"
+  $ulBack = New-UsageRow $ulAcc "u@exemple.fr"
+  Request-AccountUsage $ulBack $ulAcc $null (Read-UsageCache)["ultra"]
+  Assert-Equal "Max" $ulBack.Plan "changement de forfait : detecte sans nouvelle connexion"
+  Assert-True ((Format-Row $ulBack) -match "\| 5h 12") "changement de forfait : la ligne 5h revient"
 } finally {
   foreach ($n in $ulKept.Keys) { Set-Item ("function:" + $n) $ulKept[$n] }
   $null = Update-UsageCache { param($map) $map.Remove("ultra") }

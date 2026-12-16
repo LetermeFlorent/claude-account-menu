@@ -95,9 +95,11 @@ function Request-AccountUsage {
     $r = Invoke-UsageApi $tok.Token
     if ($null -ne $r.five_hour) { $Out.Pct5 = [double]$r.five_hour.utilization; $Out.Reset5 = $r.five_hour.resets_at }
     if ($null -ne $r.seven_day) { $Out.Pct7 = [double]$r.seven_day.utilization; $Out.Reset7 = $r.seven_day.resets_at }
-    $name = Get-ApiPlanName $Acc $tok.Token
+    $name = Get-ApiPlanName $tok.Token
+    if (-not $name -and $null -ne $Known) { $name = [string]$Known.Plan }
     if ($name) { $Out.Plan = $name }
-    $Out.No5 = Test-NoFive ($null -eq $r.five_hour -and $null -ne $r.seven_day) $Out.Plan
+    $Out.No5 = Test-NoFive $Out.Plan
+    if ($Out.No5) { $Out.Pct5 = $null; $Out.Reset5 = $null }
     $Out.At = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     Save-UsageEntry $Acc.Label $Out $Out.At
     Remove-Item -LiteralPath (Get-TokenRefusedPath $Acc) -Force -ErrorAction SilentlyContinue

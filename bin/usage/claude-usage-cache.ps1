@@ -95,8 +95,8 @@ function Get-CacheAge {
 }
 
 function Test-NoFive {
-  param([bool]$Missing, [string]$Plan)
-  return $Missing -and ($Plan -eq "" -or $Plan -match "Ultra")
+  param([string]$Plan)
+  return $Plan -match "Ultra"
 }
 
 function Copy-CacheEntry {
@@ -104,7 +104,8 @@ function Copy-CacheEntry {
   $Out.Pct5 = $Entry.Pct5; $Out.Reset5 = $Entry.Reset5
   $Out.Pct7 = $Entry.Pct7; $Out.Reset7 = $Entry.Reset7
   if ($Entry.Plan) { $Out.Plan = [string]$Entry.Plan }
-  if ($null -ne $Entry.No5) { $Out.No5 = Test-NoFive ([bool]$Entry.No5) $Out.Plan }
+  if ($null -ne $Entry.No5) { $Out.No5 = Test-NoFive $Out.Plan }
+  if ($Out.No5) { $Out.Pct5 = $null; $Out.Reset5 = $null }
   $Out.Age = Get-CacheAge $Entry
   Add-Member -InputObject $Out -NotePropertyName At -NotePropertyValue ([long]$Entry.At) -Force
   $null = Clear-ExpiredUsage $Out
