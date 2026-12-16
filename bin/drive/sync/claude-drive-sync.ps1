@@ -32,7 +32,7 @@ function Invoke-DriveSyncPass {
   Add-SyncStep $Res $watch "dossiers"
   $pc = Get-DrivePcName
   $accs = @(Get-Accounts)
-  $Res.Failed += [int](Sync-DriveCredentials $folders $accs $keys)
+  $Res.Failed += [int](Sync-DriveCredentials $folders $accs $keys $Res)
   Add-SyncStep $Res $watch "identifiants"
   $presence = Get-DriveListing $folders.Presence
   Assert-ClmCurrent $presence

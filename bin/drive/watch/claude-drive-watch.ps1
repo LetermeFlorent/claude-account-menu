@@ -15,10 +15,10 @@ function Invoke-WatchSync {
   if (Test-DriveAuto) { return Invoke-DriveSync @{ Stop = $false; Auto = $true } 0 }
   $res = New-SyncResult
   try {
-    $res.Failed = [int](Sync-DriveCredentials (Get-DriveFolders) @(Get-Accounts))
+    $res.Failed = [int](Sync-DriveCredentials (Get-DriveFolders) @(Get-Accounts) $null $res)
     $res.Ok = $true
   } catch { if (Test-LeftToOtherClm $_) { $res.Ok = $true; $res.Busy = $true } else { $res.Error = $_.Exception.Message } }
-  if ($res.Failed -gt 0) { $res.Error = Get-ClmText "drive.sync.failedCreds" @($res.Failed) }
+  if ($res.Failed -gt 0) { $res.Error = Get-ClmText "drive.sync.failedCreds" @($res.Failed, (Get-FailureSuffix $res)) }
   return $res
 }
 
@@ -55,8 +55,9 @@ function Invoke-WatchCheck {
   catch { if (-not (Test-LeftToOtherClm $_)) { $feed.Error = $_ } }
   if ($feed.Creds -or $now - $St.CredsAt -ge $script:DriveWatchCredsMs) {
     $St.CredsAt = $now
-    $failed = [int](Sync-DriveCredentials $folders @(Get-Accounts))
-    if ($failed -gt 0) { Write-WatchLog ("" + $failed + " identifiant(s) en echec") }
+    $creds = New-SyncResult
+    $creds.Failed = [int](Sync-DriveCredentials $folders @(Get-Accounts) $null $creds)
+    if ($creds.Failed -gt 0) { Write-WatchLog (Get-ClmText "drive.sync.failedCreds" @($creds.Failed, (Get-FailureSuffix $creds))) }
   }
   if ($null -ne $feed.Error) { throw $feed.Error }
   if ($feed.Files -and (Test-DriveAuto)) { $St.Due = $true }

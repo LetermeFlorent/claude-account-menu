@@ -22,6 +22,26 @@ function Get-CredentialName {
   return $Acc.Dir + ".json"
 }
 
+function Get-CredentialOwner {
+  param($Remote)
+  if ($null -eq $Remote -or $null -eq $Remote.Props) { return "" }
+  return [string]$Remote.Props["who"]
+}
+
+function Select-CredentialSlot {
+  param($Acc, $Listing)
+  $name = Get-CredentialName $Acc
+  $mine = Get-AccountEmail $Acc
+  $who = Get-CredentialOwner $Listing[$name]
+  if (-not $who -or -not $mine -or $who -eq $mine) { return @{ Name = $name; Remote = $Listing[$name] } }
+  $slot = @{ Name = ($mine + ".json"); Remote = $null }
+  foreach ($n in $Listing.Keys) {
+    if ((Get-CredentialOwner $Listing[$n]) -ne $mine) { continue }
+    if ($null -eq $slot.Remote -or [long]$Listing[$n].Exp -gt [long]$slot.Remote.Exp) { $slot = @{ Name = $n; Remote = $Listing[$n] } }
+  }
+  return $slot
+}
+
 function Read-LocalCredential {
   param($Acc)
   if ($script:OsName -eq "MacOS") { return Read-AccountCredential $Acc }
@@ -33,8 +53,7 @@ function Read-LocalCredential {
 
 function Assert-CredentialOwner {
   param($Acc, $Remote)
-  if ($null -eq $Remote -or $null -eq $Remote.Props) { return }
-  $who = [string]$Remote.Props["who"]
+  $who = Get-CredentialOwner $Remote
   $mine = Get-AccountEmail $Acc
   if ($who -and -not $mine) { throw (Get-ClmText "drive.cred.unknownOwner") }
   if ($who -and $who -ne $mine) { throw (Get-ClmText "drive.cred.otherOwner" @($who)) }
@@ -42,16 +61,15 @@ function Assert-CredentialOwner {
 
 function Assert-RemoteCredentialTrusted {
   param($Acc, $Remote)
-  $who = ""
-  if ($null -ne $Remote.Props) { $who = [string]$Remote.Props["who"] }
-  if (-not $who) { throw (Get-ClmText "drive.cred.noOwner") }
+  if (-not (Get-CredentialOwner $Remote)) { throw (Get-ClmText "drive.cred.noOwner") }
   if (-not (Get-AccountEmail $Acc)) { throw (Get-ClmText "drive.cred.unknownOwner") }
   if ([long]$Remote.Exp -gt [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + $script:CredentialMaxAheadMs) { throw (Get-ClmText "drive.cred.tooFar") }
 }
 
 function Read-RemoteCredential {
-  param($Acc, $Remote, $Keys)
-  $text = Get-SealedText $Remote.Id ($script:CredentialArea + (Get-CredentialName $Acc)) $Keys
+  param($Slot, $Keys)
+  $Remote = $Slot.Remote
+  $text = Get-SealedText $Remote.Id ($script:CredentialArea + $Slot.Name) $Keys
   try { $cred = $text | ConvertFrom-Json } catch { throw (Get-ClmText "drive.cred.invalid") }
   if ($null -eq $cred -or [string]::IsNullOrEmpty([string]$cred.claudeAiOauth.accessToken)) { throw (Get-ClmText "drive.cred.invalid") }
   if ((Get-CredentialExpiry $cred) -ne [long]$Remote.Exp) { throw (Get-ClmText "drive.cred.invalid") }
@@ -59,29 +77,30 @@ function Read-RemoteCredential {
 }
 
 function Send-LocalCredential {
-  param($Acc, $Folders, $Remote, $Local, $Keys)
+  param($Acc, $Folders, $Slot, $Local, $Keys)
   $id = ""
-  if ($null -ne $Remote) { $id = $Remote.Id }
+  if ($null -ne $Slot.Remote) { $id = $Slot.Remote.Id }
   $props = @{ exp = ("" + (Get-CredentialExpiry $Local)) }
   $who = Get-AccountEmail $Acc
   if ($who) { $props["who"] = $who }
   $json = $Local | ConvertTo-Json -Depth 10 -Compress
-  $name = Get-CredentialName $Acc
+  $name = $Slot.Name
   $null = Send-SealedText @{ FolderId = $Folders.Credentials; Name = $name; Seal = ($script:CredentialArea + $name); Text = $json; Props = $props; Id = $id; Keys = $Keys }
 }
 
 function Sync-CredentialUnlocked {
   param($Acc, $Folders, $Listing, $Keys)
   $local = Read-LocalCredential $Acc
-  $remote = $Listing[(Get-CredentialName $Acc)]
+  $slot = Select-CredentialSlot $Acc $Listing
+  $remote = $slot.Remote
   Assert-CredentialOwner $Acc $remote
   $remoteExp = [long]0
   if ($null -ne $remote) { $remoteExp = [long]$remote.Exp }
   $pick = Select-FresherCredential (Get-CredentialExpiry $local) $remoteExp
-  if ($pick -eq "local") { Send-LocalCredential $Acc $Folders $remote $local $Keys }
+  if ($pick -eq "local") { Send-LocalCredential $Acc $Folders $slot $local $Keys }
   if ($pick -ne "remote") { return $pick }
   Assert-RemoteCredentialTrusted $Acc $remote
-  $cred = Read-RemoteCredential $Acc $remote $Keys
+  $cred = Read-RemoteCredential $slot $Keys
   if ((Get-CredentialExpiry (Read-LocalCredential $Acc)) -ge $remoteExp) { return "same" }
   Write-AccountCredential $Acc $cred
   return "remote"
@@ -96,10 +115,16 @@ function Sync-AccountCredential {
 }
 
 function Sync-DriveCredentials {
-  param($Folders, $Accs, $Keys)
+  param($Folders, $Accs, $Keys, $Res = $null)
   $listing = Get-DriveListing $Folders.Credentials
   $failed = 0
-  foreach ($a in $Accs) { try { $null = Sync-AccountCredential $a $Folders $listing $Keys } catch { $failed++ } }
+  foreach ($a in $Accs) {
+    try { $null = Sync-AccountCredential $a $Folders $listing $Keys }
+    catch {
+      $failed++
+      if ($null -ne $Res -and -not $Res.Failure) { $Res.Failure = $a.Dir + " : " + $_.Exception.Message }
+    }
+  }
   return $failed
 }
 

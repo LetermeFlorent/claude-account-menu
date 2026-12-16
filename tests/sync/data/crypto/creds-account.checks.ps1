@@ -52,9 +52,25 @@ $err = ""; try { $null = Sync-AccountCredential $acc $fold $listing } catch { $e
 Assert-Equal (Get-ClmText "drive.cred.invalid") $err "jeton du Drive sans jeton d'acces : refuse"
 $null = New-SandboxFile ".claude-credtest/.claude.json" '{"oauthAccount":{"emailAddress":"a@x.fr"}}'
 $script:RemoteText = ((New-TestCred 200 "intrus") | ConvertTo-Json -Depth 10 -Compress)
-$err = ""; try { $null = Sync-AccountCredential $acc $fold @{ ".claude-credtest.json" = @{ Id = "c1"; Exp = 200; Props = @{ exp = "200"; who = "b@y.fr" } } } } catch { $err = $_.Exception.Message }
-Assert-Equal (Get-ClmText "drive.cred.otherOwner" @("b@y.fr")) $err "jeton d'une autre adresse : refuse"
+$foreign = @{ Id = "c1"; Exp = 200; Props = @{ exp = "200"; who = "b@y.fr" } }
+$script:Sent.Clear()
+Assert-Equal "local" (Sync-AccountCredential $acc $fold @{ ".claude-credtest.json" = $foreign }) "nom pris par une autre adresse : jeton local envoye"
+Assert-Equal "a@x.fr.json|" ($script:Sent[0].Name + "|" + $script:Sent[0].Id) "nom pris par une autre adresse : nouveau fichier, l'autre garde"
 Assert-Equal "tenu" (Read-AccountCredential $acc).claudeAiOauth.accessToken "jeton d'une autre adresse : jeton local garde"
+$swapped = @{ ".claude-credtest.json" = $foreign; ".claude-autre.json" = @{ Id = "c2"; Exp = 50; Props = @{ exp = "50"; who = "a@x.fr" } } }
+$script:Sent.Clear()
+Assert-Equal "local" (Sync-AccountCredential $acc $fold $swapped) "comptes inverses : jeton local envoye"
+Assert-Equal ".claude-autre.json|c2" ($script:Sent[0].Name + "|" + $script:Sent[0].Id) "comptes inverses : fichier de la bonne adresse mis a jour"
+$swapped["a@x.fr.json"] = @{ Id = "c3"; Exp = 70; Props = @{ exp = "70"; who = "a@x.fr" } }
+Assert-Equal "c3" (Select-CredentialSlot $acc $swapped).Remote.Id "plusieurs fichiers de la meme adresse : le plus frais"
+$swapFn = ${function:Get-DriveListing}
+function Get-DriveListing { param([string]$FolderId) return @{ ".claude-credtest.json" = @{ Id = "c1"; Exp = 200; Props = @{ exp = "200" } } } }
+$swapRes = New-SyncResult
+$swapAst = [Management.Automation.Language.Parser]::ParseFile((Get-ClmModulePath "claude-drive-creds"), [ref]$null, [ref]$null)
+$swapReal = $swapAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq "Sync-DriveCredentials" }, $true).Body.GetScriptBlock()
+Assert-Equal 1 (& $swapReal $fold @($acc) $null $swapRes) "jeton refuse : compte en echec"
+Assert-Equal (".claude-credtest : " + (Get-ClmText "drive.cred.noOwner")) $swapRes.Failure "jeton refuse : compte et raison donnes"
+Set-Item Function:\Get-DriveListing $swapFn
 $err = ""; try { $null = Sync-AccountCredential $acc $fold @{ ".claude-credtest.json" = @{ Id = "c1"; Exp = 200; Props = @{ exp = "200" } } } } catch { $err = $_.Exception.Message }
 Assert-Equal (Get-ClmText "drive.cred.noOwner") $err "jeton du Drive sans adresse : refuse"
 $far = [DateTimeOffset]::UtcNow.AddDays(31).ToUnixTimeMilliseconds()
