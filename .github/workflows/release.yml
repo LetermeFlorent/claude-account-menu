@@ -9,7 +9,26 @@ permissions:
 
 jobs:
   tests:
-    uses: ./.github/workflows/ci.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+    steps:
+      - name: wait for ci on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          missing=0
+          while true; do
+            state=$(gh run list --workflow ci.yml --event push --commit "$GITHUB_SHA" --limit 1 --json status,conclusion --jq '.[0] | select(.) | .status + " " + .conclusion')
+            case "$state" in
+              "completed success") exit 0 ;;
+              completed*) echo "ci ended with: $state"; exit 1 ;;
+              "") missing=$((missing + 1)); if [ "$missing" -ge 10 ]; then echo "no ci run for $GITHUB_SHA, push the branch first"; exit 1; fi ;;
+            esac
+            sleep 30
+          done
 
   release:
     needs: tests
