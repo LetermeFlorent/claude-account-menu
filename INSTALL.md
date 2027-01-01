@@ -56,7 +56,7 @@ clm updates itself when it was installed with the installer. At startup it asks 
 
 Only one clm installs at a time, the others wait up to 3 minutes. Once the new version is installed, every other running clm restarts onto it as soon as its menu is idle, with `--no-update`. A clm never restarts while a Claude Code session it launched is running.
 
-Nothing updates when `clm.version` is missing, which happens when you installed from a copy without git or a release package, or when clm runs from the clone instead of `~/.local/bin`. In that case pull the repository (or unpack the new release) and run the installer again. The installers are safe to repeat.
+Nothing updates when `clm.version` is missing or has no number, which happens when you installed from a copy without git or a release package, from a clone without its tags, or when clm runs from the clone instead of `~/.local/bin`. In that case pull the repository (or unpack the new release) and run the installer again. The installers are safe to repeat.
 
 `clm --update` forces a check and then runs `claude update`, once, and shows the result for every account. One clm runs it at a time under a lock: the others wait up to 5 minutes, or skip a check made in the last 2 minutes. Pass `--no-update` to skip both clm's and Claude Code's update for one run.
 

@@ -101,11 +101,15 @@ write_manifest() {
   pending=
 }
 
+released_number() {
+  git -C "$src" tag --list 'v[0-9]*' --merged HEAD --sort=-v:refname | sed -n 's/^v\([0-9]*\)$/ \1/p' | head -n 1
+}
+
 write_version() {
   pending="$dst/.clm.version.$$.tmp"
   if command -v git >/dev/null 2>&1 && [ -e "$src/.git" ]; then
-    if head=$(git -C "$src" log -1 --format='%H %ct') && count=$(git -C "$src" rev-list --count HEAD) && [ -n "$head" ] && printf '%s %s
-' "$head" "$count" > "$pending"; then
+    if head=$(git -C "$src" log -1 --format='%H %ct') && number=$(released_number) && [ -n "$head" ] && printf '%s%s
+' "$head" "$number" > "$pending"; then
       mv -f "$pending" "$stamp"
     else
       rm -f "$pending" "$stamp"

@@ -73,6 +73,20 @@ function Remove-ClmStaleFiles {
   }
 }
 
+function Get-SourceVersion {
+  param([string]$Root)
+  if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-Path -LiteralPath (Join-Path $Root ".git"))) {
+    $stamp = Join-Path $Root $script:ClmVersionFile
+    if (Test-Path -LiteralPath $stamp) { return [IO.File]::ReadAllText($stamp) }
+    return ""
+  }
+  $head = "" + (& git -C $Root log -1 --format="%H %ct")
+  if ($LASTEXITCODE -ne 0) { return "" }
+  $tags = @(& git -C $Root tag --list "v[0-9]*" --merged HEAD --sort=-v:refname | Where-Object { $_ -match "^v[0-9]+$" })
+  if ($tags.Count -gt 0) { return $head + " " + $tags[0].Substring(1) }
+  return $head
+}
+
 function Write-ClmStampFile {
   param([string]$Target, [string]$Version)
   $p = [IO.Path]::Combine($Target, $script:ClmVersionFile)

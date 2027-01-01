@@ -3,14 +3,7 @@ $src = Join-Path $PSScriptRoot "bin"
 $dst = Join-Path $env:USERPROFILE ".local\bin"
 . (Join-Path $src "claude-import.ps1")
 . Import-ClmModule claude-self-copy, claude-text
-$version = ""
-if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot ".git"))) {
-  $line = (& git -C $PSScriptRoot log -1 --format="%H %ct") + " " + (& git -C $PSScriptRoot rev-list --count HEAD)
-  if ($LASTEXITCODE -eq 0) { $version = $line }
-} elseif (Test-Path -LiteralPath (Join-Path $PSScriptRoot "clm.version")) {
-  $version = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "clm.version"))
-}
-Install-ClmFiles $src $dst $version @("clm")
+Install-ClmFiles $src $dst (Get-SourceVersion $PSScriptRoot) @("clm")
 Write-Host (Get-ClmText "install.copied" @($dst))
 
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
