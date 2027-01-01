@@ -131,6 +131,7 @@ The state folder is `%LOCALAPPDATA%\clm` on Windows, `~/Library/Application Supp
 | `display.json` | Palette, animation, language, web theme and usage poll delay |
 | `sessions-sync.json` | Whether conversations are shared between the accounts |
 | `drive.json` | Google tokens and the PC name; secret |
+| `env` | Yours, optional: one `NAME=value` per line, set for Claude Code at each launch. clm never writes it, so updates keep it |
 | `sync-key` | The sync key; absent on macOS, which uses the Keychain |
 | `sync-choice.json`, `sync-catalog.json` | Per-PC sync choices |
 | `backup-key`, `backup-marks.txt` | Recognition of the archives clm made |
