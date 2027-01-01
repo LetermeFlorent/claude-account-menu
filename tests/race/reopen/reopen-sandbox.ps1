@@ -18,7 +18,7 @@ function New-ReopenCase {
 function Start-ReopenCase {
   param($Case, [string[]]$Argv, [hashtable]$Env = @{})
   $vars = @{ USERPROFILE = $Case.Root; HOME = $Case.Root; LOCALAPPDATA = (Join-Path $Case.Root "AppData"); XDG_STATE_HOME = $null; XDG_CACHE_HOME = $null; XDG_CONFIG_HOME = $null; CLAUDE_CONFIG_DIR = $null; CLAUDECODE = $null; CLM_TAB_PID = $null
-    TRAME_TAB = "essai-1"; TRAME_PROGRAM = $Case.Trame.Path; CLM_REOPEN_ROOT = $Case.Root; CLM_REOPEN_BIN = $bin; CLM_REOPEN_CODE = "0"; CLM_LANG = "en"
+    TRAME_TAB = "essai-1"; TRAME_PROGRAM = $Case.Trame.Path; CLM_REOPEN_ROOT = $Case.Root; CLM_REOPEN_BIN = $bin; CLM_REOPEN_CODE = "0"; CLM_LANG = "en"; TERM = "xterm-256color"
   }
   foreach ($k in $Env.Keys) { $vars[$k] = $Env[$k] }
   return Start-RaceChild ($script:ReopenChild + (@($Argv | ForEach-Object { '" "' + $_ }) -join "")) @{} $vars
