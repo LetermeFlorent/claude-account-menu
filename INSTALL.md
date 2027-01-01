@@ -38,9 +38,9 @@ It copies the `.ps1` files, the `clm` launcher, `clm-web` and `lang` to `~/.loca
 
 ## The status line hook
 
-Both installers run `install-hook.ps1`, which you can also run alone. For `~/.claude` and every `~/.claude-compte*` folder that has a `settings.json`, it adds a `SessionStart` hook (matcher `startup`, timeout 15 seconds) that runs `claude-statusline-seed.ps1`. That script copies the quotas clm knows into the status line state file whenever Claude Code starts, without calling the network.
+Both installers run `install-hook.ps1`, which you can also run alone. For `~/.claude` and every `~/.claude-compte*` folder that has a `settings.json`, it adds a `SessionStart` hook (matcher `*`, timeout 15 seconds) that runs `claude-statusline-seed.ps1`. That script copies the quotas clm knows into the status line state file whenever Claude Code starts, without calling the network. In a [Trame](https://github.com/LetermeFlorent/trame) tab it also tells Trame which account and conversation are open, so that the tab reopens them with `clm --reopen` after a restart.
 
-Before it changes a file, the hook step copies it to `settings.json.bak-seed`. If the hook is already there the file is left alone, and a stale hook command is replaced in place. A `settings.json` that is not valid JSON stops the installer with an error, after the `.bak-seed` copy is made. New accounts created by clm copy `~/.claude/settings.json`, so they carry the hook too.
+Before it changes a file, the hook step copies it to `settings.json.bak-seed`. If the hook is already there the file is left alone, and a stale hook command, or the `startup` matcher of older versions, is replaced in place. A `settings.json` that is not valid JSON stops the installer with an error, after the `.bak-seed` copy is made. New accounts created by clm copy `~/.claude/settings.json`, so they carry the hook too.
 
 ## First launch
 

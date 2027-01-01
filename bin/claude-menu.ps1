@@ -11,7 +11,8 @@ try {
   else {
     . Import-ClmModule claude-usage, claude-menu-view, claude-menu-save, claude-menu-select,
       claude-menu-remove, claude-menu-rename, claude-menu-prefs-data, claude-menu-prefs-pc, claude-statusline-seed, claude-update, claude-self-update,
-      claude-menu-loop, claude-menu-startup, claude-drive-cli, claude-account-guard, claude-cli, claude-lazy-load
+      claude-menu-loop, claude-menu-startup, claude-drive-cli, claude-account-guard, claude-cli, claude-lazy-load,
+      claude-cli-reopen, claude-conversation, claude-conversation-claim
   }
 } catch { if (-not (Test-ClmReloadNeeded $script:ClmEntryStamp)) { throw } }
 if (Test-ClmReloadNeeded $script:ClmEntryStamp) {
@@ -30,12 +31,28 @@ function Start-Account {
   Sync-DriveBeforeLaunch $Acc
   Repair-AccountConfig $Acc
   $session = Open-DriveSession $Acc
-  try { Invoke-AsAccount $Acc $Extra }
+  try { Invoke-InTab { Invoke-AsAccount $Acc $Extra } }
   finally { Stop-DriveSession $Acc $session }
   if (Test-DuplicateAccountEmail $Acc) {
     Clear-AccountLogin $Acc
     Write-Host ("  " + (Get-ClmText "accounts.login.duplicate" @($Acc.Label))) -ForegroundColor Yellow
   }
+}
+
+function Start-Conversation {
+  param($Request, $Extra)
+  $talk = Get-Conversation $Request.Acc $Request.Id
+  if ($null -eq $talk) { Start-Account $Request.Acc $Extra; return }
+  if ($talk.Folder) { Set-Location -LiteralPath $talk.Folder }
+  Start-Account $Request.Acc (@("--resume", $Request.Id) + $Extra)
+}
+
+function Show-ReopenRefused {
+  param([string]$Key)
+  Stop-BootBar
+  Clear-TabRerun
+  Write-Host ("  " + (Get-ClmText $Key)) -ForegroundColor Yellow
+  if (Test-RichTerminal) { Start-Sleep -Seconds 3 }
 }
 
 function Assert-Online {
@@ -65,7 +82,16 @@ $update = $true
 $selfUpdate = $true
 $openWeb = $false
 $rest = @()
-foreach ($a in $args) {
+$argv = $args
+$options = $args
+$reopen = Get-ReopenRequest $args
+if ($null -ne $reopen) { $options = $reopen.Rest }
+if ($null -ne $reopen -and $reopen.Error) {
+  Show-ReopenRefused $reopen.Error
+  $argv = $options
+  $reopen = $null
+}
+foreach ($a in $options) {
   if ($a -match "^-([1-9])$") { $direct = [int]$Matches[1] - 1 }
   elseif ($a -eq "--no-update") { $update = $false; $selfUpdate = $false }
   elseif ($a -eq "--updated") { $selfUpdate = $false }
@@ -77,23 +103,38 @@ foreach ($a in $args) {
   else { $rest = $rest + $a }
 }
 
-$driveCli = Get-DriveCliAction $args
-$menuMode = $null -eq $driveCli -and $null -eq $direct -and (Test-RichTerminal)
+$driveCli = Get-DriveCliAction $argv
+$menuMode = $null -eq $driveCli -and $null -eq $direct -and $null -eq $reopen -and (Test-RichTerminal)
 if ($openWeb -and -not $menuMode) {
   Write-Output ("  " + (Get-ClmText "menu.cli.web.needs.terminal"))
   exit 1
 }
 if ($null -eq $driveCli) { Assert-Online }
-if ($selfUpdate -and -not $menuMode -and (Update-Clm)) { Restart-Clm $PSCommandPath $args }
-if ($null -ne $driveCli) { Import-ClmGroupOrReload @("drive") $PSCommandPath $args; exit (Invoke-DriveCli $driveCli) }
+if ($selfUpdate -and -not $menuMode -and (Update-Clm)) { Restart-Clm $PSCommandPath $argv }
+if ($null -ne $driveCli) { Import-ClmGroupOrReload @("drive") $PSCommandPath $argv; exit (Invoke-DriveCli $driveCli) }
 
 if ($null -ne $direct) {
   $accs = @(Get-Accounts)
   if ($direct -ge $accs.Count) { Write-Output (Get-ClmText "menu.cli.no.account.number" @(($direct + 1))); exit 1 }
   Invoke-TextStartup $update $true
-  Import-ClmGroupOrReload @("drive", "sync") $PSCommandPath $args
+  Import-ClmGroupOrReload @("drive", "sync") $PSCommandPath $argv
   Start-Account $accs[$direct] $rest
   exit $LASTEXITCODE
+}
+
+if ($null -ne $reopen) {
+  Invoke-TextStartup $update $true
+  Import-ClmGroupOrReload @("drive", "sync") $PSCommandPath $argv
+  $claim = Open-ConversationClaim $reopen.Acc $reopen.Id
+  if ($null -ne $claim) {
+    try { Start-Conversation $reopen $rest } finally { $claim.Dispose() }
+    exit $LASTEXITCODE
+  }
+  Show-ReopenRefused "cli.reopen.alreadyOpen"
+  $argv = $options
+  $update = $false
+  $selfUpdate = $false
+  $menuMode = Test-RichTerminal
 }
 
 $chosen = $null
@@ -112,10 +153,10 @@ if ($script:MenuOffline) {
 }
 if ($script:ClmUpdated) {
   Write-Host ("  " + (Get-ClmText "menu.cli.clm.updated.restarting")) -ForegroundColor DarkGray
-  Restart-Clm $PSCommandPath (Get-WebRestartArgs $args)
+  Restart-Clm $PSCommandPath (Get-WebRestartArgs $argv)
 }
 if ($fallback) {
-  if ($selfUpdate -and $menuMode -and -not $script:ClmChecked -and (Update-Clm)) { Restart-Clm $PSCommandPath $args }
+  if ($selfUpdate -and $menuMode -and -not $script:ClmChecked -and (Update-Clm)) { Restart-Clm $PSCommandPath $argv }
   Invoke-TextStartup ($update -and -not $script:MenuUpdated) (-not $script:DriveChecked)
   $usages = @(Get-AllUsages)
   foreach ($u in $usages) { Write-Host (Format-Row $u) }
@@ -125,11 +166,11 @@ if ($fallback) {
 if ($script:MenuRestart) {
   Clear-ConsoleScreen
   if (-not (Update-Clm -Recheck)) { Start-Sleep -Seconds 3 }
-  Restart-Clm $PSCommandPath (Get-WebRestartArgs $args)
+  Restart-Clm $PSCommandPath (Get-WebRestartArgs $argv)
 }
 
 if ($null -eq $chosen) { exit 0 }
-Import-ClmGroupOrReload @("drive", "sync") $PSCommandPath $args
+Import-ClmGroupOrReload @("drive", "sync") $PSCommandPath $argv
 Clear-ConsoleScreen
 Start-Account $chosen $rest
 exit $LASTEXITCODE

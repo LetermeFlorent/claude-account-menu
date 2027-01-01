@@ -1,7 +1,7 @@
 param([string]$Only = "*.checks.ps1")
 $ErrorActionPreference = "Stop"
 $bin = Join-Path (Split-Path -Parent $PSScriptRoot) "bin"
-$envNames = @("USERPROFILE", "HOME", "LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "STATUSLINE_BG", "CLAUDE_CONFIG_DIR")
+$envNames = @("USERPROFILE", "HOME", "LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "STATUSLINE_BG", "CLAUDE_CONFIG_DIR", "CLAUDECODE", "CLM_TAB_PID", "TRAME_TAB", "TRAME_PROGRAM")
 $savedEnv = @{}
 foreach ($n in $envNames) { $savedEnv[$n] = [Environment]::GetEnvironmentVariable($n) }
 $script:Sandbox = Join-Path ([IO.Path]::GetTempPath()) ("clm-tests-" + [guid]::NewGuid().ToString("N"))

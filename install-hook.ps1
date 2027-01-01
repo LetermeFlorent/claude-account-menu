@@ -21,7 +21,7 @@ foreach ($d in $dirs) {
     continue
   }
   $j = $raw | ConvertFrom-Json @readArgs
-  $entry = [PSCustomObject]@{ matcher = "startup"; hooks = @([PSCustomObject]@{ type = "command"; command = $hookCommand; timeout = 15 }) }
+  $entry = [PSCustomObject]@{ matcher = $script:SeedMatcher; hooks = @([PSCustomObject]@{ type = "command"; command = $hookCommand; timeout = 15 }) }
   if (-not $j.PSObject.Properties["hooks"]) { $j | Add-Member -NotePropertyName hooks -NotePropertyValue ([PSCustomObject]@{}) }
   if ($j.hooks.PSObject.Properties["SessionStart"]) { $j.hooks.SessionStart = @($j.hooks.SessionStart) + $entry }
   else { $j.hooks | Add-Member -NotePropertyName SessionStart -NotePropertyValue @($entry) }

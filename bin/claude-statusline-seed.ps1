@@ -82,5 +82,8 @@ if ($MyInvocation.InvocationName -ne ".") {
     $acc = Find-CurrentAccount
     if ($null -ne $acc) { Update-StatusState $acc }
   } catch { Write-Verbose $_.Exception.Message }
+  try {
+    if ($null -ne $acc -and $env:CLM_TAB_PID) { . Import-ClmModule claude-tab-hook; Send-HookRerun $acc }
+  } catch { Write-Verbose $_.Exception.Message }
   exit 0
 }

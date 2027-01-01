@@ -5,5 +5,5 @@ function New-SettingsText {
 
 function New-SeedHooksMember {
   param([string]$Command)
-  return '"hooks": { "SessionStart": [{ "matcher": "startup", "hooks": [{ "type": "command", "command": ' + (ConvertTo-JsonString $Command) + ', "timeout": 15 }] }] }'
+  return '"hooks": { "SessionStart": [{ "matcher": "*", "hooks": [{ "type": "command", "command": ' + (ConvertTo-JsonString $Command) + ', "timeout": 15 }] }] }'
 }

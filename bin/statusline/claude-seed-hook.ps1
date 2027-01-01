@@ -1,6 +1,9 @@
 . Import-ClmModule claude-json
 $script:SeedFile = "claude-statusline-seed.ps1"
 $script:SeedTokenPattern = '(?<="command"\s*:\s*)"(?:[^"\\]|\\.)*claude-statusline-seed\.ps1(?:[^"\\]|\\.)*"'
+$script:SeedMatcher = "*"
+$script:SeedGroupHooks = '"hooks"\s*:\s*\[\s*\{[^{}\[\]]*claude-statusline-seed\.ps1[^{}\[\]]*\}\s*\]'
+$script:SeedMatcherPattern = '(?<="matcher"\s*:\s*)"startup"(?=\s*,\s*' + $script:SeedGroupHooks + ')|(?<=' + $script:SeedGroupHooks + '\s*,\s*"matcher"\s*:\s*)"startup"'
 $script:WindowsPowerShellTail = "/System32/WindowsPowerShell/v1.0/powershell.exe"
 $script:WindowsPowerShellCanon = "C:/Windows" + $script:WindowsPowerShellTail
 
@@ -28,5 +31,6 @@ function Set-SeedCommand {
   param([string]$Text, [string]$Command)
   if (-not $Text.Contains($script:SeedFile)) { return $Text }
   $json = ConvertTo-JsonString $Command
-  return [regex]::Replace($Text, $script:SeedTokenPattern, { param($m) $json }.GetNewClosure())
+  $out = [regex]::Replace($Text, $script:SeedTokenPattern, { param($m) $json }.GetNewClosure())
+  return [regex]::Replace($out, $script:SeedMatcherPattern, (ConvertTo-JsonString $script:SeedMatcher))
 }

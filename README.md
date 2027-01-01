@@ -66,6 +66,7 @@ The options below work without the menu, and `clm --help` prints them all with t
 | Option | What it does |
 |---|---|
 | `clm -N` | Launch account N (1 to 9) without the menu; other arguments go to Claude Code |
+| `clm --reopen <folder> <id>` | Reopen a conversation on its account, in its folder; the menu opens if it is already open elsewhere |
 | `--list` | One line per account: number, name, folder, e-mail |
 | `--usage` | Print the quotas and the pace words, then exit |
 | `--backups` | List the archives clm made on this PC |

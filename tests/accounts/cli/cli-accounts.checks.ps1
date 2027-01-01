@@ -28,7 +28,7 @@ try {
 
   $help = Get-CliHelpLines
   $text = $help -join "`n"
-  $documented = @($script:CliCommands + @("--usage", "--no-update", "--sync", "--force", "--sync-key", "--sync-key-reset", "--sync-key-forget", "--web", "CLM_ANIM", "STATUSLINE_BG", "display.json", "%LOCALAPPDATA%\clm", "~/.local/state/clm", "~/Library/Application Support/clm"))
+  $documented = @($script:CliCommands + @("--usage", "--reopen", "--no-update", "--sync", "--force", "--sync-key", "--sync-key-reset", "--sync-key-forget", "--web", "CLM_ANIM", "STATUSLINE_BG", "display.json", "%LOCALAPPDATA%\clm", "~/.local/state/clm", "~/Library/Application Support/clm"))
   Assert-Equal "" (@($documented | Where-Object { -not $text.Contains($_) }) -join ",") "aide : chaque option decrite"
   Assert-Equal "" (@($help | Where-Object { $_.Length -gt 80 }) -join "|") "aide : 80 colonnes au plus"
   if ((Get-ClmLang) -eq "en") { Assert-Equal "" (@($help | Where-Object { $_ -match "[^\x20-\x7E]" }) -join "|") "aide : ascii" }
